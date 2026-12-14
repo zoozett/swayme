@@ -30,7 +30,7 @@
 ### 1-2. 이 폴더 받기
 ```powershell
 cd $HOME\Documents
-git clone https://github.com/zoozett/swayme.git
+git clone -b claude/practical-feynman-g1yxbk https://github.com/zoozett/swayme.git
 cd swayme\morning-automation
 ```
 

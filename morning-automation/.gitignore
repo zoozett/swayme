@@ -1,0 +1,7 @@
+.env
+config.json
+reports/*
+!reports/.gitkeep
+data/quotes/*
+!data/quotes/.gitkeep
+__pycache__/

@@ -1,0 +1,25 @@
+{
+  "imap": {
+    "host": "imaps.hiworks.com",
+    "port": 993,
+    "mailbox": "INBOX",
+    "_note": "하이웍스 웹메일 > 환경설정 > POP3/IMAP 설정 화면에 나오는 서버 주소로 바꾸세요."
+  },
+  "web_urls": {
+    "hiworks": "https://mail.office.hiworks.com/",
+    "flow": "https://flow.team/",
+    "alibaba_messages": "https://message.alibaba.com/",
+    "scm": "회사 SCM 주소를 입력하세요",
+    "erp": "회사 ERP 주소를 입력하세요",
+    "approval": "회사 결재 시스템 주소를 입력하세요"
+  },
+  "mail_categories": {
+    "자재 발주 승인": ["발주", "발주승인", "발주 승인", "PO", "Purchase Order", "구매승인", "자재"],
+    "선박 부킹": ["부킹", "booking", "B/L", "BL", "선적", "ETD", "ETA", "shipment", "vessel", "선박", "S/R", "CY", "cut off", "Arrival Notice"],
+    "견적": ["견적", "quotation", "quote", "RFQ", "단가", "price list", "PI", "Proforma"],
+    "결재 요청": ["결재", "승인 요청", "기안", "approval"],
+    "사기 의심": ["계좌 변경", "account change", "new bank", "bank details", "change of bank"]
+  },
+  "ignore_senders": ["noreply", "no-reply", "newsletter", "marketing"],
+  "important_senders": []
+}

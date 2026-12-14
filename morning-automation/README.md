@@ -5,7 +5,7 @@
 | 대상 | 방식 | 하는 일 |
 |---|---|---|
 | 하이웍스 메일 | IMAP 스크립트 (안 되면 웹메일) | 자재 발주 승인 / 선박 부킹 / 견적 메일 분류 |
-| 플로우(Flow) | 크롬 (Claude in Chrome) | 나를 멘션한 메시지, 답장할 대화, 프로젝트 알림 정리 |
+| 플로우(Flow) | 크롬 (Claude in Chrome) | 팀원 메시지 중 답장할 것 정리, **제품별 프로젝트방 현황**(단계·변화·마감·정체) 추적 |
 | 알리바바 | 크롬 | 업체 답변, 견적(단가·MOQ·납기) 정리 |
 | WeChat | Claude 데스크톱 앱의 컴퓨터 사용 | 업체 답변 **읽기만** 함 |
 | 회사 SCM / ERP / 결재 | 크롬 | 결재 대기 확인, **승인한 견적만** SCM에 등록 |
@@ -44,7 +44,7 @@ notepad .env
 
 ### 1-4. 크롬에 미리 로그인
 크롬에서 아래 사이트에 **로그인 상태를 유지**해 둡니다. Claude는 로그인된 크롬을 그대로 씁니다.
-- 플로우 웹 (flow.team)
+- 플로우 웹 (https://flow.team/main.act) — 메신저와 제품별 프로젝트방을 모두 확인
 - 알리바바 (message.alibaba.com)
 - 하이웍스 웹메일
 - 회사 SCM, ERP, 결재 시스템
@@ -130,6 +130,7 @@ morning-automation/
 │   └─ scm-register.md       ← /scm-register  : 승인한 견적 SCM 등록
 ├─ docs/scm-fields.md        ← SCM 등록 항목 (Claude가 작성)
 ├─ data/quotes/              ← 수집한 견적 (git에 안 올라감)
+├─ data/flow/products.json   ← 플로우 제품별 현황 (매일 갱신, git에 안 올라감)
 └─ reports/                  ← 매일 브리핑 (git에 안 올라감)
 ```
 

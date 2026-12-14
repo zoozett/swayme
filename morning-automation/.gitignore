@@ -5,3 +5,5 @@ reports/*
 data/quotes/*
 !data/quotes/.gitkeep
 __pycache__/
+data/flow/*
+!data/flow/.gitkeep

@@ -2,6 +2,7 @@
 
 이 폴더는 사용자의 매일 아침 업무 점검 자동화입니다. 사용자는 무역·구매 업무를 하며
 자재 발주 승인, 선박 부킹, 해외 업체(WeChat, 알리바바) 견적을 주로 다룹니다.
+메인 업무 공간은 **플로우**(https://flow.team/main.act)로, 팀원 메신저와 제품별 프로젝트방에서 담당 제품을 관리합니다.
 모든 답변과 보고서는 **한국어**로 작성합니다.
 
 ## 절대 규칙
@@ -22,6 +23,7 @@
 ## 데이터 위치
 - 브리핑: `reports/브리핑_YYYY-MM-DD.md`
 - 견적: `data/quotes/<출처>_YYYY-MM-DD.json` — 형식은 아래와 같음
+- 플로우 제품별 현황: `data/flow/products.json` (어제와 비교해 변화를 찾는 기준)
 - SCM 등록 항목 정의: `docs/scm-fields.md`
 - SCM 등록 완료 기록: `data/quotes/registered.jsonl` (중복 등록 방지용, 등록 전 반드시 확인)
 

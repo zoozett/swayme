@@ -330,7 +330,7 @@ function OwnerTools({ q, put, share, empty }: { q: Question; put: (q: Question) 
       </div>
       {q.counselsLeft > 0 && (
         <p class="fine">
-          AI 변호인은 {lean ? `지금 기운 쪽의 반대인 ‘${sideName(other(lean), q)}’ 편에서` : '한쪽 편에서'} 두 마디를 해요. 점수를 매기거나 대신 정하지 않아요.
+          AI 변호인은 {lean ? `지금 기운 쪽의 반대인 ‘${sideName(other(lean), q)}’ 편에서` : '한쪽 편에서'} 한두 마디를 해요. 점수를 매기거나 대신 정하지 않아요.
         </p>
       )}
     </section>

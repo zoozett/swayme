@@ -120,6 +120,10 @@ test('가입하고, 복구 코드로 비밀번호를 되찾는다', async () => 
   await click(p, '계속하기');
   await p.waitForURL('**/plaza');
 
+  const fresh = await visit('/', DESK);
+  await fresh.getByRole('link', { name: '로그인' }).click();
+  await h2(fresh, '로그인');
+
   const q = await visit('/login?next=//evil.example', DESK);
   await q.fill('[name=username]', 'e2e_user');
   await q.fill('[name=password]', '틀린 비밀번호');

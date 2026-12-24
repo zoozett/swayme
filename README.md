@@ -36,6 +36,8 @@ npm test
 npm run test:e2e
 ```
 
+브라우저 테스트와 `npm run og`는 [Playwright](https://playwright.dev)가 설치된 곳에서 돕니다.
+
 화면 문구를 많이 바꿨으면 `npm run fonts`, 오뚝이 모양을 바꿨으면 `npm run og`로 글꼴과 공유 그림을 다시 만듭니다.
 
 ## 배포

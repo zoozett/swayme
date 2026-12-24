@@ -149,6 +149,7 @@ function Hear(p: {
   const side = sideOf(before);
   const moved = deg !== before;
   const anyPick = d.counters.some((c) => p.canPick(c.side));
+  const firmer = before * deg > 0 && Math.abs(deg) > Math.abs(before);
   return (
     <>
       <h2>{side ? `‘${sideName(other(side), d)}’ 쪽 이야기` : '양쪽 이야기'}</h2>
@@ -167,11 +168,13 @@ function Hear(p: {
         <p aria-live="polite">
           {!moved
             ? `처음 그대로 ${lean(before, d.a, d.b)}`
-            : anyPick
-              ? p.cause
-                ? '이 말에 흔들렸군요'
-                : '어떤 말에 흔들렸어요? 위에서 골라 주세요'
-              : `오히려 ${Math.abs(deg - before)}° 더 굳어졌네요`}
+            : p.cause
+              ? '이 말에 흔들렸군요'
+              : anyPick
+                ? '어떤 말에 흔들렸어요? 위에서 골라 주세요'
+                : firmer
+                  ? `오히려 ${Math.abs(deg - before)}° 더 굳어졌네요`
+                  : `${Math.abs(deg - before)}° 움직였네요`}
         </p>
         <Act run={p.finish} class="btn big">
           {!moved ? '꿈쩍도 안 했어요' : anyPick && !p.cause ? '그냥 마음이 바뀌었어요' : '이만큼 움직였어요'}

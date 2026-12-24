@@ -31,15 +31,21 @@ export function Header({ on }: { on: 'stage' | 'page' }) {
         <a href="/plaza" aria-current={here('/plaza')}>
           광장
         </a>
-        <a href="/mine" aria-current={here('/mine')}>
-          내 기록
-          {!!who?.news && (
-            <b class="news">
-              {who.news > 99 ? '99+' : who.news}
-              <span class="sr">개의 새 소식</span>
-            </b>
-          )}
-        </a>
+        {who ? (
+          <a href="/mine" aria-current={here('/mine')}>
+            내 기록
+            {!!who.news && (
+              <b class="news">
+                {who.news > 99 ? '99+' : who.news}
+                <span class="sr">개의 새 소식</span>
+              </b>
+            )}
+          </a>
+        ) : (
+          <a href="/login" aria-current={here('/login')}>
+            로그인
+          </a>
+        )}
         {!here('/new') && (
           <a class="btn small" href="/new">
             <span class="wide">고민 </span>올리기
@@ -54,7 +60,7 @@ export const Footer = () => (
   <footer class="foot">
     <p class="foot-line">실컷 흔들려 보고, 똑바로 서자.</p>
     <nav aria-label="안내">
-      <a href="/about">SwayMe는</a>
+      <a href="/about">SwayMe 소개</a>
       <a href="/contact">문의</a>
       <a href="/terms">이용약관</a>
       <a href="/privacy">

@@ -14,7 +14,7 @@
 | `shared/` | 화면과 서버가 함께 쓰는 규칙과 글자 수 제한, 금지어 |
 | `content/daily.md` | 오늘의 고민. 글만 고치면 됨 |
 | `migrations/` | 데이터베이스(D1) 구조 |
-| `index.html` | 예전 GitHub Pages 주소에서 새 주소로 보내는 안내 |
+| `index.html` | 예전 주소(zoozett.github.io/swayme)에서 새 주소로 보내는 안내. GitHub Pages가 꺼져 있어 지금은 쓰이지 않음 |
 
 ## 내 컴퓨터에서 보기
 

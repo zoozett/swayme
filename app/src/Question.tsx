@@ -323,7 +323,7 @@ function OwnerTools({ q, put, share, empty }: { q: Question; put: (q: Question) 
           설득해 달라고 보내기
         </button>
         {q.counselsLeft > 0 && (
-          <Act class="btn soft" run={async () => put(await api<Question>('POST', `/q/${q.id}/counsel`))}>
+          <Act class="btn soft" wait="할 말을 고르는 중" run={async () => put(await api<Question>('POST', `/q/${q.id}/counsel`))}>
             AI 변호인 부르기
           </Act>
         )}

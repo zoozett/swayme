@@ -272,6 +272,7 @@ test('AI 변호인은 반대편에서 두 번까지 말한다', async () => {
   assert.equal(q.pushes.length, 2);
   assert.ok(q.pushes.every((x) => x.source === 'ai' && x.side === 'b' && x.nick === 'AI 변호인'));
   assert.ok(q.pushes.some((x) => x.body.startsWith('일요일 저녁')), '번호는 떼고 싣는다');
+  assert.ok(!q.pushes.some((x) => /엉뚱한|감자/.test(x.body)), '다른 편을 드는 말은 버린다');
   assert.equal(q.counselsLeft, 1);
   await p.post(`/q/${id}/counsel`);
   await p.post(`/q/${id}/counsel`, {}, 409);

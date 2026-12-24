@@ -114,7 +114,7 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
 }
 
 /** 누르면 일이 끝날 때까지 기다리는 단추 */
-export function Act({ run, class: c = 'btn', disabled, children }: { run: () => Promise<unknown>; class?: string; disabled?: boolean; children: ComponentChildren }) {
+export function Act({ run, class: c = 'btn', disabled, wait, children }: { run: () => Promise<unknown>; class?: string; disabled?: boolean; wait?: string; children: ComponentChildren }) {
   const [busy, set] = useState(false);
   const alive = useRef(true);
   useEffect(() => () => void (alive.current = false), []);
@@ -134,7 +134,7 @@ export function Act({ run, class: c = 'btn', disabled, children }: { run: () => 
         if (alive.current) set(false);
       }}
     >
-      {children}
+      {busy && wait ? wait : children}
     </button>
   );
 }

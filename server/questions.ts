@@ -276,7 +276,7 @@ export async function callCounsel(c: Ctx, id: string) {
   const lean = sideOf(q.deg);
   const side: Side = lean ? other(lean) : q.counsels % 2 ? 'b' : 'a';
   const lines = await counsel(c.env, q, side === 'a' ? q.b : q.a, side === 'a' ? q.a : q.b);
-  if (!lines.length) throw new Oops(503, 'ai', 'AI 변호인이 지금 자리에 없어요. 조금 뒤에 다시 불러 주세요.');
+  if (!lines.length) throw new Oops(503, 'ai', 'AI 변호인이 마땅한 말을 찾지 못했어요. 조금 뒤에 다시 불러 주세요.');
   await c.env.DB.batch([
     ...lines.map((l, i) =>
       c.env.DB.prepare("INSERT INTO pushes (id, question_id, source, side, body, created_at) VALUES (?, ?, 'ai', ?, ?, ?)").bind(

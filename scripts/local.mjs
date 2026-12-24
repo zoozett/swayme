@@ -17,12 +17,13 @@ export class FakeAI extends WorkerEntrypoint {
   run(model, input) {
     const user = input.messages.at(-1).content;
     const said = (content) => ({ choices: [{ message: { content } }] });
+    if (user.startsWith('고민:')) return said('1 B\\n2 A\\n3. B\\n4 X');
     if (user.startsWith('<글>')) {
       if (user.includes('검수실패')) throw new Error('fake AI is down');
       return said(user.includes('나쁜말') ? 'BAD' : 'OK');
     }
     if (user.includes('AI없음')) throw new Error('fake AI is down');
-    return said('1. 일요일 저녁에 한숨부터 나온 게 벌써 몇 주째인지 세어 봐요.\\n2. "석 달 뒤의 나도 같은 고민을 할까?" 이 질문에 답이 있어요.');
+    return said('1. 일요일 저녁에 한숨부터 나온 게 벌써 몇 주째인지 세어 봐요.\\n- 이건 엉뚱한 쪽을 편드는 말이에요.\\n3. "석 달 뒤의 나도 같은 고민을 할까?" 이 질문에 답이 있어요.\\n4) 뜻이 통하지 않는 말이에요 감자.');
   }
 }
 export default { fetch: () => new Response(null, { status: 404 }) };`;

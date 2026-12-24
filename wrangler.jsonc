@@ -1,0 +1,21 @@
+{
+  // Cloudflare Pages 설정. PEPPER(비밀 키)는 여기 적지 않고 Cloudflare 프로젝트 설정에 비밀 값으로 들어 있다
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "swayme",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-17",
+  "placement": { "mode": "smart" },
+  "ai": { "binding": "AI" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "swayme", "database_id": "24bd4609-7693-4127-ab4e-05f73492b29a", "migrations_dir": "./migrations" }
+  ],
+  "env": {
+    // 미리보기 주소는 시험용 데이터베이스를 쓴다. 실제 이용자 글과 섞이지 않는다
+    "preview": {
+      "ai": { "binding": "AI" },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "swayme-preview", "database_id": "aaa05572-eb64-47de-bfb9-4f7b307ec314", "migrations_dir": "./migrations" }
+      ]
+    }
+  }
+}

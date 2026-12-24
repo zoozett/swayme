@@ -87,6 +87,7 @@ CREATE TABLE plays (
   PRIMARY KEY (question_id, user_id)
 ) WITHOUT ROWID;
 CREATE INDEX plays_user ON plays (user_id, done_at);
+CREATE INDEX plays_push ON plays (push_id) WHERE push_id IS NOT NULL;
 
 -- 오늘의 고민 집계. slot 0~9 처음 기울기 구간, 10~19 나중 기울기 구간, 20 움직인 각도 합, 21 참여자, 22 움직인 사람
 CREATE TABLE tally (

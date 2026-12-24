@@ -25,6 +25,7 @@ export async function api<T>(method: string, path: string, data?: unknown): Prom
     throw new ApiError(0, 'offline', '인터넷 연결을 확인해 주세요.');
   }
   const out = (await res.json().catch(() => null)) as (T & { error?: string; message?: string }) | null;
+  if (res.ok && !res.headers.get('content-type')?.includes('json')) throw new ApiError(503, 'busy', '지금 이용하는 사람이 너무 많아요. 잠시 뒤에 다시 와 주세요.');
   if (!res.ok) throw new ApiError(res.status, out?.error ?? 'server', out?.message ?? '서버에 문제가 생겼어요. 잠시 뒤에 다시 해 주세요.');
   return out as T;
 }

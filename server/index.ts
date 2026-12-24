@@ -78,6 +78,7 @@ async function api(c: Ctx) {
     }
     throw known ? new Oops(405, 'method', '할 수 없는 요청이에요.') : new Oops(404, 'gone', '없는 주소예요.');
   } catch (e) {
+    c.cookie = null; // 저장하지 못한 손님의 쿠키는 보내지 않는다
     if (e instanceof Oops) return json(c, { error: e.code, message: e.message }, e.status);
     console.error(JSON.stringify({ at: 'api', method: c.req.method, path: c.url.pathname, error: String(e), stack: (e as Error)?.stack }));
     return json(c, { error: 'server', message: '서버에 문제가 생겼어요. 잠시 뒤에 다시 해 주세요.' }, 500);

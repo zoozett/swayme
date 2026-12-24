@@ -12,6 +12,7 @@ import { QuestionPage } from './Question.tsx';
 import { Care, Gone, Toasts } from './ui.tsx';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@fontsource-variable/hahmlet/index.css';
+import './fonts/ui.css'; // 나중에 적은 것이 먼저 쓰인다
 import './style.css';
 
 function Route({ path }: { path: string }) {

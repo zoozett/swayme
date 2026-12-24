@@ -1,7 +1,7 @@
 // 회원: 가입, 로그인, 복구, 탈퇴, 내 기록
 
 import { HANDLE, LIMITS, tidy, type Me, type Mine, type Side } from '../shared/rules.ts';
-import { DAY, Oops, body, dropCookie, ensureViewer, limit, newId, newNick, openSession, same, seal, type Ctx, type Viewer } from './core.ts';
+import { DAY, Oops, body, dropCookie, limit, newId, newNick, openSession, same, seal, whoWrites, type Ctx, type Viewer } from './core.ts';
 import { guard, toItem, type PlazaRow } from './questions.ts';
 
 // 비밀번호는 브라우저에서 PBKDF2로 바꾼 값(key)만 온다. 서버는 그 값에 비밀 키를 섞어 한 번 더 바꿔 저장한다.
@@ -53,7 +53,7 @@ export async function signup(c: Ctx) {
   if (c.viewer && c.viewer.role !== 'guest') throw new Oops(409, 'in', '이미 로그인되어 있어요.');
   const nick = tidy(b.nick, LIMITS.nick) || c.viewer?.nick || newNick();
   guard(nick);
-  await limit(c, 'join', 15, DAY);
+  await limit(c, 'join', 40, DAY);
   const db = c.env.DB;
   if (await db.prepare('SELECT 1 FROM users WHERE handle = ?').bind(handle).first()) throw new Oops(409, 'taken', '이미 있는 아이디예요.');
   const id = c.viewer?.id ?? newId(16);
@@ -81,12 +81,14 @@ export async function signup(c: Ctx) {
 export async function login(c: Ctx) {
   const b = await body(c);
   const handle = readHandle(b.handle);
-  await limit(c, 'login', 40, QUARTER);
   if (!HANDLE.test(handle)) throw wrong();
   const key = readKey(b.key);
-  await limit(c, 'login-id', 20, QUARTER, handle);
   const db = c.env.DB;
-  const row = await db.prepare('SELECT id, pw FROM users WHERE handle = ?').bind(handle).first<{ id: string; pw: string | null }>();
+  const [row] = await Promise.all([
+    db.prepare('SELECT id, pw FROM users WHERE handle = ?').bind(handle).first<{ id: string; pw: string | null }>(),
+    limit(c, 'login', 60, QUARTER),
+    limit(c, 'login-id', 20, QUARTER, handle),
+  ]);
   // 없는 아이디도 똑같이 계산해서 아이디가 있는지 짐작하지 못하게 한다
   const sum = await pwOf(c, row?.id ?? 'nobody', key);
   if (!row?.pw || !same(row.pw, sum)) throw wrong();
@@ -161,9 +163,9 @@ export async function rename(c: Ctx) {
   if ([...nick].length < 2) throw new Oops(400, 'nick', '별명은 2~12자예요.');
   guard(nick);
   if (/swayme|스웨이미|운영자|관리자|변호인/i.test(nick)) throw new Oops(409, 'nick', '쓸 수 없는 별명이에요.');
-  const v = await ensureViewer(c);
+  const { v, save } = await whoWrites(c);
   await limit(c, 'nick', 20, DAY, v.id);
-  await c.env.DB.prepare('UPDATE users SET nick = ? WHERE id = ?').bind(nick, v.id).run();
+  await c.env.DB.batch([...save, c.env.DB.prepare('UPDATE users SET nick = ? WHERE id = ?').bind(nick, v.id)]);
   v.nick = nick;
   return whoami(c);
 }

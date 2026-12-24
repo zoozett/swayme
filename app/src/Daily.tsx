@@ -45,7 +45,7 @@ function Play({ d, put }: { d: Daily; put: (d: Daily) => void }) {
   const [touched, setTouched] = useState(false);
   const [cause, setCause] = useState<string | null>(null);
   const stage = useRef<StageHandle | null>(null);
-  useTitle(d.no === d.today ? 'SwayMe - 나 좀 설득해줘' : `${d.title} - SwayMe`);
+  useTitle(d.no === d.today ? 'SwayMe - 나 좀 설득해 줘' : `${d.title} - SwayMe`);
 
   const names = { a: d.a, b: d.b };
   const change = (v: number) => {
@@ -290,9 +290,9 @@ function Say({ d, put, side: first, onSent }: { d: Daily; put: (d: Daily) => voi
         onSubmit={async (e) => {
           e.preventDefault();
           try {
-            await api('POST', `/q/${d.id}/push`, { side, body: text });
+            const { view } = await api<{ view: Daily }>('POST', `/q/${d.id}/push`, { side, body: text });
             onSent(side);
-            put(await api<Daily>('GET', `/daily/${d.no}`));
+            put(view);
           } catch (err) {
             fail(err);
           }

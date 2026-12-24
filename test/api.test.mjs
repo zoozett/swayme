@@ -426,6 +426,7 @@ test('운영 화면은 운영자에게만 열린다', async () => {
   assert.equal(o.reports.find((r) => r.target === `p:${pid}`).n, 2);
   assert.equal(o.letters[0].reply_to, 'someone@example.com');
   assert.ok(o.stats.asks1 > 0);
+  assert.ok(o.rates.play_done > 0 && o.rates.play_all >= o.rates.play_done && o.rates.ask_all >= o.rates.ask_pushed);
   // 문제없다고 하면 다시 보이고, 신고 목록에서 빠진다
   const o2 = await p.post('/admin', { target: `p:${pid}`, act: 'keep' });
   assert.ok(!o2.reports.some((r) => r.target === `p:${pid}`));

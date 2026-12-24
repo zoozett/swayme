@@ -3,6 +3,7 @@ import { Act, Gone, Page } from './ui.tsx';
 
 interface Data {
   stats: Record<string, number>;
+  rates: Record<string, number>;
   reports: { target: string; n: number; reasons: string; at: number; text: string | null; detail: string; state: string | null; hidden: number | null; question_id: string | null }[];
   waiting: { id: string; body: string; label: string; title: string; created_at: number }[];
   letters: { id: number; body: string; reply_to: string; created_at: number; nick: string | null; handle: string | null }[];
@@ -13,6 +14,12 @@ const STATS = [
   ['plays', '오늘의 고민 참여'],
   ['asks', '올라온 고민'],
   ['pushes', '한마디·밀기'],
+] as const;
+
+const RATES = [
+  ['play_done', 'play_all', '오늘의 고민을 끝까지 한 사람', '낮으면 첫 화면이나 한마디가 재미없다는 뜻이에요.'],
+  ['ask_pushed', 'ask_all', '한 번이라도 밀린 고민', '낮으면 링크를 보내기 어렵거나, 받은 사람이 그냥 나간다는 뜻이에요.'],
+  ['friend_asked', 'friend_all', '밀어 준 뒤 자기 고민도 올린 사람', '이 숫자가 커야 광고 없이 퍼져요.'],
 ] as const;
 
 export function AdminPage() {
@@ -41,6 +48,23 @@ export function AdminPage() {
           ))}
         </tbody>
       </table>
+
+      <section class="part">
+        <h2>이번 주에 볼 숫자 세 개</h2>
+        <ul class="lines rates">
+          {RATES.map(([part, all, name, why]) => (
+            <li key={part}>
+              <span class="no">{d.rates[all] ? `${Math.round((d.rates[part]! / d.rates[all]!) * 100)}%` : '-'}</span>
+              <span>
+                <b>{name}</b>
+                <small>
+                  {d.rates[all]}명(건) 중 {d.rates[part]}. {why}
+                </small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section class="part">
         <h2>신고 {d.reports.length}</h2>

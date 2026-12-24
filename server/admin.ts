@@ -8,7 +8,7 @@ export async function overview(c: Ctx) {
   const day = c.now - DAY;
   const week = c.now - 7 * DAY;
   const count = (sql: string) => db.prepare(`SELECT ${sql}`).bind(day, week);
-  const [stats, reports, waiting, letters] = await db.batch([
+  const [stats, reports, waiting, letters, rates] = await db.batch([
     count(`
       (SELECT COUNT(*) FROM users WHERE created_at > ?1) AS users1, (SELECT COUNT(*) FROM users WHERE created_at > ?2) AS users7,
       (SELECT COUNT(*) FROM users WHERE handle IS NOT NULL) AS members,
@@ -32,8 +32,18 @@ export async function overview(c: Ctx) {
     db.prepare(
       'SELECT l.id, l.body, l.reply_to, l.created_at, u.nick, u.handle FROM letters l LEFT JOIN users u ON u.id = l.user_id WHERE l.handled_at IS NULL ORDER BY l.id DESC LIMIT 50',
     ),
+    // 서비스가 굴러가는지 보는 세 숫자 (최근 7일). 각각 [해낸 수, 전체 수]
+    count(`
+      (SELECT COUNT(*) FROM plays WHERE created_at > ?2 AND ?1 > 0) AS play_all,
+      (SELECT COUNT(*) FROM plays WHERE created_at > ?2 AND done_at IS NOT NULL) AS play_done,
+      (SELECT COUNT(*) FROM questions WHERE kind = 'mine' AND created_at > ?2) AS ask_all,
+      (SELECT COUNT(*) FROM questions q WHERE q.kind = 'mine' AND q.created_at > ?2
+        AND EXISTS (SELECT 1 FROM pushes p WHERE p.question_id = q.id AND p.source = 'person')) AS ask_pushed,
+      (SELECT COUNT(DISTINCT p.author_id) FROM pushes p JOIN questions q ON q.id = p.question_id WHERE q.kind = 'mine' AND p.created_at > ?2) AS friend_all,
+      (SELECT COUNT(DISTINCT p.author_id) FROM pushes p JOIN questions q ON q.id = p.question_id WHERE q.kind = 'mine' AND p.created_at > ?2
+        AND EXISTS (SELECT 1 FROM questions m WHERE m.owner_id = p.author_id)) AS friend_asked`),
   ]);
-  return { stats: stats!.results[0], reports: reports!.results, waiting: waiting!.results, letters: letters!.results };
+  return { stats: stats!.results[0], rates: rates!.results[0], reports: reports!.results, waiting: waiting!.results, letters: letters!.results };
 }
 
 export async function act(c: Ctx) {

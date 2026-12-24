@@ -15,8 +15,8 @@ import {
   type TextProblem,
 } from '../shared/rules.ts';
 import { check, counsel } from './ai.ts';
-import { DAY, Oops, body, ensureViewer, ipKey, limit, needOwner, newId, type Ctx } from './core.ts';
-import { PUSH_COLS, toPush, type PushRow } from './daily.ts';
+import { DAY, Oops, body, ipKey, limit, needOwner, newId, whoWrites, type Ctx } from './core.ts';
+import { PUSH_COLS, getDaily, toPush, type PushRow } from './daily.ts';
 
 export interface QRow {
   id: string;
@@ -53,24 +53,24 @@ export const guard = (...texts: string[]) => {
 };
 
 export async function getQuestion(c: Ctx, id: string): Promise<Question> {
-  const q = await c.env.DB.prepare(
-    "SELECT q.*, u.nick AS owner FROM questions q JOIN users u ON u.id = q.owner_id WHERE q.id = ? AND q.kind = 'mine'",
-  )
-    .bind(id)
-    .first<QRow & { owner: string }>();
-  const mine = !!q && !!c.viewer && q.owner_id === c.viewer.id;
-  if (!q || (q.state === 'hidden' && !mine && c.viewer?.role !== 'admin'))
-    throw new Oops(404, 'gone', '없거나 지워진 고민이에요.');
   const me = c.viewer?.id ?? '';
-  const [pushes, silent, moves, pushed] = await c.env.DB.batch([
-    c.env.DB.prepare(
-      `SELECT ${PUSH_COLS} WHERE p.question_id = ?1 AND p.body <> '' AND (p.hidden = 0 OR p.author_id = ?2 OR (?3 AND p.hidden = 1))
-       ORDER BY p.created_at DESC LIMIT 200`,
-    ).bind(id, me, mine ? 1 : 0),
-    c.env.DB.prepare("SELECT side, COUNT(*) AS n FROM pushes WHERE question_id = ? AND body = '' AND hidden = 0 GROUP BY side").bind(id),
-    c.env.DB.prepare('SELECT deg_from, deg_to, push_id, created_at FROM moves WHERE question_id = ? ORDER BY id LIMIT 200').bind(id),
-    c.env.DB.prepare('SELECT COUNT(*) AS n FROM pushes WHERE question_id = ? AND author_id = ?').bind(id, me),
+  const db = c.env.DB;
+  const [row, pushes, silent, moves, pushed] = await db.batch([
+    db.prepare("SELECT q.*, u.nick AS owner FROM questions q JOIN users u ON u.id = q.owner_id WHERE q.id = ? AND q.kind = 'mine'").bind(id),
+    db
+      .prepare(
+        `SELECT ${PUSH_COLS} WHERE p.question_id = ?1 AND p.body <> '' AND (p.hidden = 0 OR p.author_id = ?2
+           OR (p.hidden = 1 AND EXISTS (SELECT 1 FROM questions q WHERE q.id = ?1 AND q.owner_id = ?2)))
+         ORDER BY p.created_at DESC LIMIT 200`,
+      )
+      .bind(id, me),
+    db.prepare("SELECT side, COUNT(*) AS n FROM pushes WHERE question_id = ? AND body = '' AND hidden = 0 GROUP BY side").bind(id),
+    db.prepare('SELECT deg_from, deg_to, push_id, created_at FROM moves WHERE question_id = ? ORDER BY id LIMIT 200').bind(id),
+    db.prepare('SELECT COUNT(*) AS n FROM pushes WHERE question_id = ? AND author_id = ?').bind(id, me),
   ]);
+  const q = (row!.results as (QRow & { owner: string })[])[0];
+  const mine = !!q && !!me && q.owner_id === me;
+  if (!q || (q.state === 'hidden' && !mine && c.viewer?.role !== 'admin')) throw new Oops(404, 'gone', '없거나 지워진 고민이에요.');
   const quiet = silent!.results as { side: Side; n: number }[];
   return {
     id: q.id,
@@ -129,16 +129,17 @@ export async function ask(c: Ctx) {
     if (b.closesAt < c.now + 60_000 || b.closesAt > c.now + 31 * DAY) throw new Oops(400, 'closes', '마감 시간이 올바르지 않아요.');
     closes = Math.floor(b.closesAt);
   }
-  await limit(c, 'ask', 30, DAY);
+  await limit(c, 'ask', 60, DAY);
   if (openTo === 'plaza') await plazaCheck(c, [title, left, right, detail].join('\n'));
-  const v = await ensureViewer(c);
+  const { v, save } = await whoWrites(c);
   const id = newId();
-  await c.env.DB.prepare(
-    `INSERT INTO questions (id, kind, owner_id, title, detail, a, b, deg_start, deg, open_to, closes_at, created_at)
-     VALUES (?1, 'mine', ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?9, ?10)`,
-  )
-    .bind(id, v.id, title, detail, left, right, deg, openTo, closes, c.now)
-    .run();
+  await c.env.DB.batch([
+    ...save,
+    c.env.DB.prepare(
+      `INSERT INTO questions (id, kind, owner_id, title, detail, a, b, deg_start, deg, open_to, closes_at, created_at)
+       VALUES (?1, 'mine', ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?9, ?10)`,
+    ).bind(id, v.id, title, detail, left, right, deg, openTo, closes, c.now),
+  ]);
   return { id };
 }
 
@@ -147,39 +148,39 @@ export async function push(c: Ctx, id: string) {
   const side: Side | null = b.side === 'a' || b.side === 'b' ? b.side : null;
   if (!side) throw new Oops(400, 'side', '어느 쪽으로 밀지 골라 주세요.');
   const text = tidy(b.body, LIMITS.push);
-  const q = await find(c, id);
+  if (text) guard(text);
+  const db = c.env.DB;
+  const [q, had, { v, save }] = await Promise.all([
+    find(c, id),
+    c.viewer
+      ? db
+          .prepare("SELECT COUNT(*) AS n, COALESCE(SUM(body <> ''), 0) AS said FROM pushes WHERE question_id = ? AND author_id = ?")
+          .bind(id, c.viewer.id)
+          .first<{ n: number; said: number }>()
+      : null,
+    whoWrites(c),
+    limit(c, 'push', 200, DAY),
+  ]);
   if (!q || q.state === 'hidden') throw new Oops(404, 'gone', '없거나 지워진 고민이에요.');
   if (q.state === 'decided') throw new Oops(409, 'closed', '이미 정한 고민이에요.');
   if (q.closes_at && q.closes_at < c.now) throw new Oops(409, 'closed', '밀 수 있는 시간이 지났어요.');
   if (q.kind === 'daily' && [...text].length < 4) throw new Oops(400, 'body', '한마디를 조금만 더 적어 주세요.');
-  if (text) guard(text);
-  await limit(c, 'push', 80, DAY);
-  const v = await ensureViewer(c);
   if (q.owner_id === v.id) throw new Oops(409, 'own', '내 고민은 내가 밀 수 없어요.');
-  const had = await c.env.DB.prepare(
-    "SELECT COUNT(*) AS n, COALESCE(SUM(body <> ''), 0) AS said FROM pushes WHERE question_id = ? AND author_id = ?",
-  )
-    .bind(id, v.id)
-    .first<{ n: number; said: number }>();
   if (!text && had?.n) throw new Oops(409, 'again', '이미 밀었어요. 이번엔 한마디를 보태 보세요.');
   if (text && had && had.said >= LIMITS.pushesPerPerson)
     throw new Oops(409, 'again', `한 고민에 ${LIMITS.pushesPerPerson}번까지 말할 수 있어요.`);
   const pid = newId(12);
   const waiting = q.kind === 'daily';
-  await c.env.DB.batch([
-    c.env.DB.prepare('INSERT INTO pushes (id, question_id, author_id, side, body, hidden, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(
-      pid,
-      id,
-      v.id,
-      side,
-      text,
-      waiting ? 4 : 0,
-      c.now,
-    ),
-    c.env.DB.prepare('UPDATE questions SET pushes = pushes + 1 WHERE id = ?').bind(id),
+  await db.batch([
+    ...save,
+    db
+      .prepare('INSERT INTO pushes (id, question_id, author_id, side, body, hidden, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(pid, id, v.id, side, text, waiting ? 4 : 0, c.now),
+    db.prepare('UPDATE questions SET pushes = pushes + 1 WHERE id = ?').bind(id),
   ]);
   if (text && (waiting || q.open_to === 'plaza')) c.wait(review(c, pid, text));
-  return { id: pid, nick: v.nick };
+  // 바뀐 화면을 함께 돌려줘서 다시 묻지 않게 한다
+  return { id: pid, view: q.kind === 'daily' ? await getDaily(c, q.no) : await getQuestion(c, id) };
 }
 
 /** 모두에게 보이는 자리의 한마디를 확인한다. 확인하지 못하면 대기 상태로 남아 운영자가 본다 */
@@ -191,17 +192,19 @@ async function review(c: Ctx, id: string, text: string) {
 
 export async function move(c: Ctx, id: string) {
   const b = await body(c);
-  const q = needOwner(c, await find(c, id));
+  const db = c.env.DB;
+  const [row, p] = await Promise.all([
+    find(c, id),
+    typeof b.pushId === 'string'
+      ? db.prepare('SELECT id, side FROM pushes WHERE id = ? AND question_id = ?').bind(b.pushId, id).first<{ id: string; side: Side }>()
+      : null,
+    limit(c, 'move', 300, DAY, c.viewer?.id),
+  ]);
+  const q = needOwner(c, row);
   if (q.state !== 'open') throw new Oops(409, 'closed', '이미 정한 고민이에요.');
   if (typeof b.deg !== 'number' || !Number.isFinite(b.deg)) throw new Oops(400, 'bad', '기울기를 읽지 못했어요.');
   const to = clampDeg(b.deg);
   if (to !== q.deg) {
-    await limit(c, 'move', 200, DAY, c.viewer!.id);
-    const db = c.env.DB;
-    const p =
-      typeof b.pushId === 'string'
-        ? await db.prepare('SELECT id, side FROM pushes WHERE id = ? AND question_id = ?').bind(b.pushId, id).first<{ id: string; side: Side }>()
-        : null;
     const n = p ? pull(p.side, q.deg, to) : 0;
     await db.batch([
       db.prepare('INSERT INTO moves (question_id, push_id, deg_from, deg_to, created_at) VALUES (?, ?, ?, ?, ?)').bind(
@@ -268,7 +271,7 @@ export async function callCounsel(c: Ctx, id: string) {
   if (q.state !== 'open') throw new Oops(409, 'closed', '이미 정한 고민이에요.');
   if (q.counsels >= LIMITS.counsels) throw new Oops(409, 'again', `AI 변호인은 한 고민에 ${LIMITS.counsels}번까지 부를 수 있어요.`);
   await limit(c, 'counsel', 8, DAY, c.viewer!.id);
-  await limit(c, 'counsel', 12, DAY);
+  await limit(c, 'counsel', 30, DAY);
   await limit(c, 'counsel-all', 300, DAY, 'all');
   const lean = sideOf(q.deg);
   const side: Side = lean ? other(lean) : q.counsels % 2 ? 'b' : 'a';
@@ -322,7 +325,7 @@ export async function report(c: Ctx) {
   const kind = b.kind === 'q' || b.kind === 'p' ? b.kind : null;
   const id = typeof b.id === 'string' && /^\w{2,20}$/.test(b.id) ? b.id : null;
   if (!kind || !id || !REASONS.includes(String(b.reason))) throw new Oops(400, 'bad', '신고 이유를 골라 주세요.');
-  await limit(c, 'report', 30, DAY);
+  await limit(c, 'report', 40, DAY);
   const target = `${kind}:${id}`;
   const db = c.env.DB;
   const exists = await db.prepare(`SELECT 1 FROM ${kind === 'q' ? 'questions' : 'pushes'} WHERE id = ?`).bind(id).first();

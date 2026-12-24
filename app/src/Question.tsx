@@ -33,13 +33,29 @@ function Board({ q, put }: { q: Question; put: (q: Question) => void }) {
     const c = q.pushes.find((p) => p.id === cause);
     if (!c || !canPick(c.side)) setCause(null);
   }, [deg]);
-  // 새 한마디가 도착했는지 가끔 확인한다
+  // 새 한마디가 도착했는지 확인한다. 오래 열어 둘수록 뜸하게 묻고, 다시 돌아오면 바로 묻는다
   useEffect(() => {
-    if (!open) return;
-    const t = setInterval(() => {
-      if (document.visibilityState === 'visible' && !moved) api<Question>('GET', `/q/${q.id}`).then(put, () => {});
-    }, 25_000);
-    return () => clearInterval(t);
+    if (!open || moved) return;
+    let t = 0;
+    let gap = 20_000;
+    const ask = () => {
+      clearTimeout(t);
+      if (document.visibilityState !== 'visible') return;
+      api<Question>('GET', `/q/${q.id}`).then(put, () => {});
+      gap = Math.min(gap * 1.5, 300_000);
+      t = setTimeout(ask, gap);
+    };
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      gap = 20_000;
+      ask();
+    };
+    t = setTimeout(ask, gap);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('visibilitychange', back);
+    };
   }, [open, moved]);
   const count = useRef(q.pushes.length);
   useEffect(() => {
@@ -249,9 +265,9 @@ function PushForm({ q, put, stage }: { q: Question; put: (q: Question) => void; 
           if (!side || busy) return;
           setBusy(true);
           try {
-            await api('POST', `/q/${q.id}/push`, { side, body: text });
+            const { view } = await api<{ view: Question }>('POST', `/q/${q.id}/push`, { side, body: text });
             stage.current?.nudge(side, text.trim() ? 190 : 110);
-            put(await api<Question>('GET', `/q/${q.id}`));
+            put(view);
             setText('');
             setAgain(false);
             void refreshMe();

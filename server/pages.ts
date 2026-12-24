@@ -14,8 +14,8 @@ interface Head {
 }
 
 const HOME: Head = {
-  title: 'SwayMe - 나 좀 설득해줘',
-  desc: '고민을 오뚝이로 세워 두면 친구들이 한마디로 밀어요. 얼마나 흔들렸는지 보고, 정하는 건 나.',
+  title: 'SwayMe - 나 좀 설득해 줘',
+  desc: '스웨이미는 고민을 오뚝이로 세워 두면 친구들이 한마디로 밀어 주는 곳이에요. 얼마나 흔들렸는지 보고, 정하는 건 나.',
   image: '/og/home.png',
   index: true,
 };
@@ -78,6 +78,7 @@ function sitemap(c: Ctx) {
 export async function page(c: Ctx): Promise<Response> {
   const path = c.url.pathname.replace(/(.)\/+$/, '$1');
   if (path.startsWith('/data/')) return new Response('Not found', { status: 404 });
+  if (path === '/favicon.ico') return c.env.ASSETS.fetch(new URL('/icons/icon-32.png', c.url));
   if (path === '/robots.txt')
     return new Response(`User-agent: *\nDisallow: /api/\nSitemap: ${c.url.origin}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain' } });
   if (path === '/sitemap.xml') return sitemap(c);

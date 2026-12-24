@@ -117,19 +117,24 @@ export const dropCookie = (c: Ctx) => {
   c.cookie = cookieFor('', 0);
 };
 
-/** 무언가 남기려는 사람에게 손님 계정을 만들어 준다. 구경만 하면 아무것도 저장하지 않는다 */
-export async function ensureViewer(c: Ctx): Promise<Viewer> {
-  if (c.viewer) return c.viewer;
-  await limit(c, 'guest', 40, DAY);
+/**
+ * 무언가 남기려는 사람을 돌려준다. 처음 온 사람이면 손님 계정을 준비하는데,
+ * 함께 돌려주는 save를 다음 batch의 맨 앞에 넣어야 저장된다. (데이터베이스를 한 번 덜 다녀온다)
+ * 구경만 하면 부르지 않으므로 아무것도 남지 않는다.
+ */
+export async function whoWrites(c: Ctx): Promise<{ v: Viewer; save: D1PreparedStatement[] }> {
+  if (c.viewer) return { v: c.viewer, save: [] };
   const id = newId(16);
   const nick = newNick();
-  const s = await openSession(c, id);
-  await c.env.DB.batch([
-    c.env.DB.prepare('INSERT INTO users (id, nick, created_at, seen_at) VALUES (?, ?, ?, ?)').bind(id, nick, c.now, c.now),
-    s.stmt,
+  const [s] = await Promise.all([
+    openSession(c, id),
+    limit(c, 'guest', 150, DAY), // 통신사는 여러 사람이 IP 하나를 나눠 쓰므로 넉넉히 둔다
   ]);
   c.viewer = { id, nick, handle: null, role: 'guest', seen_at: c.now, sid: s.sid };
-  return c.viewer;
+  return {
+    v: c.viewer,
+    save: [c.env.DB.prepare('INSERT INTO users (id, nick, created_at, seen_at) VALUES (?, ?, ?, ?)').bind(id, nick, c.now, c.now), s.stmt],
+  };
 }
 
 export function needOwner<T extends { owner_id: string | null }>(c: Ctx, row: T | null): T {

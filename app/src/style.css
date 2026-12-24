@@ -1092,6 +1092,15 @@ label.bub-box {
   text-align: left;
   text-decoration: none;
 }
+.rates li {
+  display: flex;
+  gap: 14px;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+.rates .no {
+  min-width: 68px;
+}
 .lines b {
   display: block;
   font-weight: 600;
